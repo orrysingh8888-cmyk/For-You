@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Thinking of You ✨</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <style>
+        :root{
+            --pink-600:#ff758f;
+            --pink-300:#ffb6c1;
+            --muted:#7a7a7a;
+        }
+        body {
+            background: linear-gradient(135deg, #fff5f8 0%, #ffe4e8 100%);
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        .card {
+            background: white;
+            padding: 40px 30px;
+            border-radius: 30px;
+            box-shadow: 0 20px 40px rgba(255, 143, 163, 0.15);
+            max-width: 360px;
+            width: 90%;
+            text-align: center;
+            position: relative;
+            z-index: 2;
+            border: 1px solid rgba(255, 255, 255, 0.8);
+        }
+
+        h1 { color: var(--pink-600); font-size: 28px; margin-bottom: 10px; }
+        p { color: var(--muted); font-size: 15px; line-height: 1.6; margin-bottom: 25px; }
+
+        .input-group { text-align: left; margin-bottom: 20px; }
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--pink-300);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        select, textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #fff1f3;
+            border-radius: 15px;
+            background: #fffafa;
+            color: #444;
+            font-size: 14px;
+            font-family: inherit;
+            box-sizing: border-box;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        select:focus, textarea:focus { border-color: #ffb6c1; background: white; box-shadow: 0 0 0 3px rgba(255,182,193,0.12); }
+
+        button {
+            background: var(--pink-600);
+            color: white;
+            border: none;
+            padding: 16px;
+            border-radius: 50px;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+            transition: all 0.18s ease;
+            box-shadow: 0 8px 20px rgba(255, 117, 143, 0.3);
+        }
+
+        button:hover { background: #ff4d6d; transform: scale(1.03); }
+        button:active { transform: scale(0.98); }
+        button:focus { outline: 3px solid rgba(255,118,139,0.2); outline-offset: 3px; }
+
+        /* Floating Hearts Background */
+        .heart {
+            position: absolute;
+            color: var(--pink-300);
+            opacity: 0.45;
+            pointer-events: none;
+            animation: floatUp 6s infinite ease-in;
+            z-index: 1;
+            will-change: transform, opacity;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(110vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+        }
+
+        /* Accessible toast */
+        .toast {
+            position: fixed;
+            left: 50%;
+            transform: translateX(-50%);
+            bottom: 24px;
+            background: rgba(255,255,255,0.98);
+            padding: 12px 18px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.12);
+            border: 1px solid rgba(0,0,0,0.05);
+            display: none;
+            z-index: 9999;
+            font-weight: 600;
+            color: #222;
+        }
+
+        .toast.show { display: block; animation: toastIn 260ms ease; }
+        @keyframes toastIn { from { transform: translate(-50%, 12px); opacity: 0 } to { transform: translate(-50%, 0); opacity: 1 } }
+
+        /* Respect reduced motion */
+        @media (prefers-reduced-motion: reduce) {
+            .heart { animation: none; opacity: 0.6; }
+        }
+
+        /* small screens tweak */
+        @media (max-width:420px) {
+            .card { padding: 28px 20px; }
+            h1 { font-size: 22px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="card" role="form" aria-labelledby="card-heading">
+    <h1 id="card-heading">Hey Beautiful ✨</h1>
+    <p>I know life gets busy, so I made this just to check in on you. Take a second for yourself?</p>
+
+    <div class="input-group">
+        <label for="mood">How are you feeling right now?</label>
+        <select id="mood" name="mood" aria-label="How are you feeling right now">
+            <option>Happier seeing this! ❤️</option>
+            <option>Having a great day ☀️</option>
+            <option>A bit stressed ☕</option>
+            <option>Missing you 🥺</option>
+        </select>
+    </div>
+
+    <div class="input-group">
+        <label for="day">How was your day going so far?</label>
+        <textarea id="day" name="day" rows="3" placeholder="Tell me everything..." aria-label="How was your day going so far"></textarea>
+    </div>
+
+    <button id="sendBtn" type="button">Send to Me</button>
+</div>
+
+<!-- Accessible live region for confirmation -->
+<div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+<script>
+    // Create floating hearts
+    function createHearts(amount = 15) {
+        // remove existing hearts if any (useful on re-render)
+        document.querySelectorAll('.heart').forEach(h => h.remove());
+
+        for (let i = 0; i < amount; i++) {
+            const heart = document.createElement('div');
+            heart.className = 'heart';
+            heart.textContent = '❤';
+            // start horizontally across the screen (vw), small random offsets so they don't overlap
+            heart.style.left = Math.random() * 100 + 'vw';
+            heart.style.fontSize = (Math.random() * 20 + 15) + 'px';
+            heart.style.animationDuration = (Math.random() * 4 + 5) + 's';
+            heart.style.animationDelay = (Math.random() * 5) + 's';
+            document.body.appendChild(heart);
+        }
+    }
+    createHearts();
+
+    // Respect reduced motion preference
+    const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const sendBtn = document.getElementById('sendBtn');
+    const toast = document.getElementById('toast');
+
+    function showToast(message, timeout = 2500) {
+        toast.textContent = message;
+        toast.classList.add('show');
+        // set focus to the toast for screen readers
+        toast.setAttribute('tabindex', '-1');
+        toast.focus({preventScroll:true});
+        // hide after a timeout
+        setTimeout(() => {
+            toast.classList.remove('show');
+            toast.removeAttribute('tabindex');
+        }, timeout);
+    }
+
+    function sendLove() {
+        // confetti only if user doesn't prefer reduced motion and confetti is available
+        if (!prefersReducedMotion && typeof confetti === 'function') {
+            confetti({
+                particleCount: 150,
+                spread: 70,
+                origin: { y: 0.6 },
+                colors: ['#ff758f', '#ffb6c1', '#ffffff']
+            });
+        }
+
+        // show accessible toast instead of alert
+        showToast('Sent! ❤️ Now come back to chat and tell me more about it.');
+
+        // optional: store in localStorage (non-blocking)
+        try {
+            const mood = document.getElementById('mood').value;
+            const dayText = document.getElementById('day').value;
+            const entry = { mood, day: dayText, ts: new Date().toISOString() };
+            // Save last entry locally (non-sensitive)
+            localStorage.setItem('for-you-last-entry', JSON.stringify(entry));
+        } catch (e) {
+            // fail silently if storage unavailable
+            console.warn('Could not save local entry', e);
+        }
+    }
+
+    // Attach event handler
+    sendBtn.addEventListener('click', sendLove);
+
+    // Optional: keyboard shortcut (Enter while focusing any control in the card triggers send)
+    document.querySelector('.card').addEventListener('keydown', (e) => {
+        if ((e.key === 'Enter' || e.key === 'NumpadEnter') && e.target.tagName !== 'TEXTAREA') {
+            e.preventDefault();
+            sendLove();
+        }
+    });
+</script>
+
+</body>
+</html>
